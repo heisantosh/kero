@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"text/tabwriter"
@@ -493,6 +494,22 @@ func bridge(args []string) error {
 // restartLocal restarts this machine's kerod into the Kero installed: its
 // service's, else one this executable starts.
 func restartLocal() error {
+	if runtime.GOOS != "windows" {
+		c, err := client.Connect(false)
+		if err != nil {
+			return err
+		}
+		defer c.Close()
+		err = c.Call("daemon.restart", nil, nil)
+		if err == nil {
+			return nil
+		}
+		// A kerod of before the handoff does not know the method: it is
+		// stopped and started below instead.
+		if !strings.Contains(err.Error(), "unknown method") {
+			return err
+		}
+	}
 	installed, err := installedServiceForControl()
 	if err != nil {
 		return err
