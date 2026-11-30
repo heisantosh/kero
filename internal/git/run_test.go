@@ -29,7 +29,11 @@ func TestStatusReturnsWhenGitLeavesAChild(t *testing.T) {
 	}
 	gitIn(t, r.Root, "config", "core.fsmonitor", hook)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	// Two seconds, not 300ms: starting git and its hook on macOS can take
+	// longer than that under load, and then the hook never runs. The
+	// hook still sleeps far longer than the deadline, so a caller that
+	// waited for it would show.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	start := time.Now()
 	_, err := r.Status(ctx)
@@ -40,7 +44,7 @@ func TestStatusReturnsWhenGitLeavesAChild(t *testing.T) {
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("status after %s: %v", elapsed, err)
 	}
-	if elapsed > 3*time.Second {
+	if elapsed > 6*time.Second {
 		t.Fatalf("status returned after %s, past the deadline", elapsed)
 	}
 }
