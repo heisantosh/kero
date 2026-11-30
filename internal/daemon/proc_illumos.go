@@ -100,3 +100,18 @@ func procParent(pid int) int {
 	// pr_ppid is pid_t (int32) at offset 12 in LP64 psinfo_t.
 	return int(int32(binary.LittleEndian.Uint32(b[12:16])))
 }
+
+// procLive reports whether pid is a process that runs: /proc lists it,
+// and its state is not that of a zombie waiting to be reaped.
+func procLive(pid int) bool {
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
+	if err != nil {
+		return false
+	}
+	// The first line names the process; the next starts with its state,
+	// Z for a zombie.
+	if i := bytes.IndexByte(b, '\n'); i >= 0 {
+		b = b[i+1:]
+	}
+	return len(b) > 0 && b[0] != 'Z'
+}
