@@ -75,6 +75,11 @@ func socket() string {
 
 // command is the tailscale command, "" for none.
 func command() string {
+	// An empty PATH asks for no command, even one installed where a
+	// GUI app would find it: tests hide the command that way.
+	if os.Getenv("PATH") == "" {
+		return ""
+	}
 	if p, err := exec.LookPath("tailscale"); err == nil {
 		return p
 	}

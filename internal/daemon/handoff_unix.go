@@ -39,6 +39,9 @@ func (d *Daemon) prepareHandoff() (string, error) {
 
 	d.saveState()
 	d.saveHistories(true)
+	// The conversations too, as a stop's: the next kerod reads them from
+	// the disk, and one remembered since the last snapshot would be lost.
+	d.saveConversations()
 
 	dir := d.handoffDir()
 	_ = os.RemoveAll(dir)

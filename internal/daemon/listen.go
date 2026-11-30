@@ -482,7 +482,7 @@ func UpdateApp(ctx context.Context, app string) error {
 // starts the next.
 func (d *Daemon) restart() (then func(), err error) {
 	d.log.Printf("restarting, as a client asked")
-	if handoffSupported {
+	if handoffSupported && d.exe != "" {
 		path, err := d.prepareHandoff()
 		if err != nil {
 			return nil, err

@@ -103,7 +103,10 @@ fi
 
 say "running the tests"
 go build ./... || fail "the build failed"
-go test ./internal/... -skip TestBridgeScript || fail "the tests failed"
+# A short temp directory: some tests bind Unix sockets under it, and
+# macOS's default (/var/folders/…) leaves too few characters for a name
+# as long as theirs.
+TMPDIR=/tmp go test ./internal/... -skip TestBridgeScript || fail "the tests failed"
 GOOS=illumos GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null ./cmd/kero-server ||
 	fail "the illumos build failed"
 
