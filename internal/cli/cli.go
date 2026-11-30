@@ -437,6 +437,12 @@ func run(args []string, host string) error {
 				// the user did not pick, with no word about it.
 				return fmt.Errorf("the current directory could not be read: %w", err)
 			}
+			// On macOS, Getwd finds the path of a directory that is gone,
+			// through F_GETPATH; the path itself is what says it cannot be
+			// used.
+			if _, err := os.Stat(dir); err != nil {
+				return fmt.Errorf("the current directory could not be read: %w", err)
+			}
 		}
 		var s proto.Session
 		if err := c.Call("create", proto.CreateParams{
