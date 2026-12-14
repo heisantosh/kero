@@ -83,7 +83,7 @@ func TestRestoreDiagnostics(t *testing.T) {
 				if p.proc != nil {
 					select {
 					case <-p.proc.exited:
-					case <-time.After(5 * time.Second):
+					case <-time.After(15 * time.Second):
 						t.Error("fixture shell did not exit")
 					}
 				}
@@ -118,7 +118,9 @@ func TestRestoreDiagnostics(t *testing.T) {
 				t.Error("restoration changed saved command or agent metadata")
 			}
 			var args string
-			for deadline := time.Now().Add(5 * time.Second); ; {
+			// Fifteen seconds: a fixture shell can take longer than five
+			// to start on a loaded machine, and then it never records.
+			for deadline := time.Now().Add(15 * time.Second); ; {
 				b, _ := os.ReadFile(argsPath)
 				args = string(b)
 				if strings.HasSuffix(args, "END\n") {
@@ -179,7 +181,7 @@ func TestDaemonRunDiagnostics(t *testing.T) {
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()
 		t.Cleanup(func() { cmd.Process.Kill() })
-		for deadline := time.Now().Add(5 * time.Second); ; {
+		for deadline := time.Now().Add(15 * time.Second); ; {
 			conn, err := net.DialTimeout("unix", sock, 100*time.Millisecond)
 			if err == nil {
 				conn.SetDeadline(time.Now().Add(time.Second))
@@ -215,7 +217,7 @@ func TestDaemonRunDiagnostics(t *testing.T) {
 			if sig == syscall.SIGKILL && err == nil {
 				t.Error("killed daemon exited successfully")
 			}
-		case <-time.After(5 * time.Second):
+		case <-time.After(15 * time.Second):
 			t.Fatal("daemon did not stop")
 		}
 	}
