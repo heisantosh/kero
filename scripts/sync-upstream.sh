@@ -72,14 +72,32 @@ if [ "$(git rev-parse HEAD)" != "$main_before" ]; then
 	git push origin main || fail "could not push main"
 fi
 
-say "rebasing work"
-git switch work >/dev/null || fail "could not switch to work"
-if ! git -c core.editor=true rebase main; then
+rebase_failed() {
 	if [ "${KERO_SYNC_ABORT_ON_CONFLICT:-0}" = 1 ]; then
 		git rebase --abort || true
 		fail "rebase conflict; work left as it was"
 	fi
 	fail "rebase conflict; resolve it on work, then run this again"
+}
+
+# A conflict the branch met before is resolved the way it was resolved
+# then, so the weekly run gets through the fork's recurring ones.
+rebase() {
+	git -c rerere.enabled=true -c rerere.autoupdate=true -c core.editor=true rebase "$@"
+}
+
+say "rebasing work"
+git switch work >/dev/null || fail "could not switch to work"
+if ! rebase main; then
+	# Nothing left unmerged: rerere resolved every path from an earlier
+	# run, and the rebase only has to carry on.
+	if [ -n "$(git ls-files -u)" ]; then
+		rebase_failed
+	fi
+	git add -u
+	if ! rebase --continue; then
+		rebase_failed
+	fi
 fi
 
 upstream_version=$(git show upstream/main:mygo.json | jq -r .version)
